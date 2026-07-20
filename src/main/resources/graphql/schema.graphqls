@@ -1,0 +1,43 @@
+type Query {
+    "Fetch a single canonical product by its platform id (vendor:sku)."
+    product(id: ID!): CanonicalProduct!
+    "List a vendor's products, newest-updated first."
+    productsByVendor(vendorId: ID!, limit: Int): [CanonicalProduct!]!
+}
+
+type Mutation {
+    "Ingest a raw vendor-feed item, normalizing and idempotently upserting it."
+    ingestFeed(feed: FeedInput!): IngestionResult!
+}
+
+type CanonicalProduct {
+    id: ID!
+    vendorId: ID!
+    sku: String!
+    title: String!
+    description: String!
+    price: Float!
+    currency: String!
+    availability: String!
+    category: String!
+    inventory: Int!
+    contentHash: String!
+    updatedAt: String!
+}
+
+type IngestionResult {
+    status: String!
+    changed: Boolean!
+    product: CanonicalProduct!
+}
+
+input FeedInput {
+    vendorId: ID!
+    sku: String!
+    title: String!
+    description: String
+    priceMinor: Int!
+    currency: String!
+    quantity: Int!
+    category: String
+}

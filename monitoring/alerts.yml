@@ -1,0 +1,38 @@
+groups:
+  - name: catalogstream-slo
+    rules:
+      - alert: FeedIngestLatencyHigh
+        expr: histogram_quantile(0.99, sum(rate(catalogstream_feed_ingest_seconds_bucket[5m])) by (le)) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p99 feed-ingest latency above 50ms"
+          description: "Catalog normalization/upsert hot path exceeds the 50ms p99 SLO for 5 minutes."
+
+      - alert: FeedErrorRate
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count[5m])) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "5xx error rate above 2%"
+          description: "More than 2% of requests are failing over the last 5 minutes."
+
+      - alert: CircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Circuit breaker {{ $labels.name }} is open"
+          description: "A downstream dependency (e.g. the AI enricher) is failing; calls are short-circuited."
+
+      - alert: InstanceDown
+        expr: up{service="catalogstream"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CatalogStream instance is down"
+          description: "Prometheus cannot scrape the CatalogStream target."

@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: catalogstream
+  datasource:
+    url: ${CATALOGSTREAM_DB_URL:jdbc:postgresql://localhost:5432/catalogstream}
+    username: ${CATALOGSTREAM_DB_USER:catalogstream}
+    password: ${CATALOGSTREAM_DB_PASSWORD:catalogstream}
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 5
+      connection-timeout: 3000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.jdbc.batch_size: 100
+      hibernate.order_inserts: true
+      hibernate.order_updates: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${CATALOGSTREAM_REDIS_HOST:localhost}
+      port: ${CATALOGSTREAM_REDIS_PORT:6379}
+      timeout: 500ms
+  kafka:
+    bootstrap-servers: ${CATALOGSTREAM_KAFKA:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      max-poll-records: 1000
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.abhijeet.catalogstream.*"
+    listener:
+      ack-mode: batch
+      concurrency: 4
+    producer:
+      acks: all
+      properties:
+        linger.ms: 10
+        batch.size: 65536
+        compression.type: lz4
+        enable.idempotence: true
+  graphql:
+    graphiql:
+      enabled: true
+    path: /graphql
+
+server:
+  port: 8081
+  shutdown: graceful
+
+catalogstream:
+  kafka:
+    feed-topic: vendor-feed
+    upserted-topic: product-upserted
+    group-id: catalogstream-feed
+    partitions: 24
+    replicas: 1
+    concurrency: 4
+  cache:
+    l1-max-size: 100000
+    l1-ttl-seconds: 60
+  ai:
+    enabled: ${CATALOGSTREAM_AI_ENABLED:false}
+    base-url: ${CATALOGSTREAM_AI_BASE_URL:http://localhost:11434}
+    model: ${CATALOGSTREAM_AI_MODEL:llama3}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: 0.1
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
